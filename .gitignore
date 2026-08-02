@@ -1,0 +1,19 @@
+*.iml
+.gradle/
+/local.properties
+.idea/
+.DS_Store
+/build
+/build/
+app/build/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# 开发期临时文件：adb 驱动脚本、pull 出来的 db 等
+/tools/_*
+
+# Kotlin daemon 缓存
+.kotlin/
+.claude/
