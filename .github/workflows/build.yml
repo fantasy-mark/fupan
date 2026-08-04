@@ -18,6 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Make gradlew executable
+        # actions/checkout 不保留 Windows 创建的 gradlew 的 +x 位（mode 100644）
+        # 没有 +x → step 5 报 "./gradlew: Permission denied" (exit 126)
+        # 必须在任何 ./gradlew 之前 chmod
+        run: chmod +x gradlew
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
