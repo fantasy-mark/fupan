@@ -338,7 +338,20 @@ class MyRepositoryTest {
 
 ---
 
-## 六、常见排错速查
+## 六、CI（GitHub Actions）
+
+每次 push main 或 PR 都会自动跑：
+- `./gradlew testDebugUnitTest`（78 个单测）
+- `./gradlew assembleDebug`（生成 debug APK）
+- 上传 APK 作为 workflow artifact（保留 7 天）
+
+打 `git tag v0.4.0 && git push --tags` 触发额外流程：自动创建 GitHub Release 并附 APK。
+
+> 首次跑 6-8 分钟（拉依赖 + 构建），后续命中缓存约 2 分钟。
+> tag 不以 `v*.*.*` 开头不会触发（`release-test`、`1.0.0` 都被忽略），避免误推。
+> 参考：`openspec/changes/add-github-ci/` 含完整规范与设计。
+
+## 七、常见排错速查
 
 | 现象 | 原因 / 处置 |
 | --- | --- |
@@ -400,3 +413,4 @@ adb shell pm clear com.example.fupan
 | --- | --- | --- |
 | 2026-08-01 | 初版（基于 SimpleNote SOP 改写：包名/路径换 fupan、补预置 stocks.db 流程、补零权限声明验证、补真机端到端验收清单、补排错速查） | Claude |
 | 2026-08-01 | 补「数据保留说明」段（v0.2.0+ 自动备份到外部存储，schema 升级兼容性、卸载风险说明） | Claude |
+| 2026-08-04 | 补「CI（GitHub Actions）」段（push main / tag `v*.*.*` 触发构建 + 7 天 artifact；tag 出 GitHub Release） | Claude |
