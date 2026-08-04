@@ -18,6 +18,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Make gradlew executable
+        # Windows 创建的 .bat 文件在 checkout 时没 +x 位，需要显式 chmod
+        # 不加这一步会报 "./gradlew: Permission denied"（exit 126）
+        run: chmod +x gradlew
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
