@@ -1,19 +1,21 @@
-// 依赖源顺序：阿里云镜像优先，官方源兜底。
+// 仓库源策略：
 //
-// 原因：本机实测 dl.google.com 吞吐仅约 27 KB/s，单个 2.4MB 的 aar 都拉不完就超时；
-// maven.aliyun.com 约 134 KB/s 可完整下载。若你的网络能直连官方源，
-// 删掉 aliyun 三行即可，其余配置无需改动。
+//   · plugin 解析 → 优先走官方源（plugins.gradle.org）
+//     阿里云的 gradle-plugin 镜像同步滞后（Kotlin 2.0 引入的
+//     org.jetbrains.kotlin.plugin.compose 在镜像里找不到），
+//     本地靠 ~/.gradle/caches 缓存能编过；CI 缓存空，跑不通。
+//     官方源 GitHub runner 美国数据中心可直连，本地 443 慢可考虑挂代理。
 //
-// 已知代价：镜像同步存在延迟，刚发布的版本可能暂时缺失 —— 此时会自动回落到官方源。
+//   · 运行时依赖（androidx/room/coil/...） → 走阿里云镜像
+//     dl.google.com 国内 27KB/s 太慢，阿里云 134KB/s 可完整下载。
 
 pluginManagement {
     repositories {
-        maven("https://maven.aliyun.com/repository/google")
-        maven("https://maven.aliyun.com/repository/gradle-plugin")
-        maven("https://maven.aliyun.com/repository/public")
+        gradlePluginPortal()
         google()
         mavenCentral()
-        gradlePluginPortal()
+        // 阿里云放最后兜底：本地可能在某些网络下用得着
+        maven("https://maven.aliyun.com/repository/gradle-plugin")
     }
 }
 
