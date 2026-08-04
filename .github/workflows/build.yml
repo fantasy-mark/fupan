@@ -18,20 +18,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Make gradlew executable
-        # Windows 创建的 .bat 文件在 checkout 时没 +x 位，需要显式 chmod
-        # 不加这一步会报 "./gradlew: Permission denied"（exit 126）
-        run: chmod +x gradlew
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 官方 Gradle action：自动下载配版本 + 缓存依赖/构建产物
-      - uses: gradle/actions/setup-gradle@v3
+      # 之前用 gradle/actions/setup-gradle@v3 —— 该 action 依赖 GitHub 自身的
+      # 缓存服务（gradle-home-v1 缓存），曾出现 503「Our services aren't available」，
+      # 致 build 失败且与代码无关。改用 Gradle wrapper 自带下载：
+      #   - wrapper.jar 已 commit 进仓库
+      #   - gradle/wrapper/gradle-wrapper.properties 写死 distributionUrl=...gradle-8.7-bin.zip
+      #   - 首次跑 wrapper 自己从 services.gradle.org 拉 80MB Gradle，后续命中 GitHub cache
+      - name: Cache Gradle distribution
+        uses: actions/cache@v4
         with:
-          gradle-version: '8.7'
+          path: ~/.gradle/wrapper/dists
+          key: ${{ runner.os }}-gradle-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-gradle-
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
