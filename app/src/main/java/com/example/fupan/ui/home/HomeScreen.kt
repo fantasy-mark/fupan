@@ -124,6 +124,10 @@ fun HomeScreen(
                     onDismiss = vm::dismissRestorePrompt,
                 )
             }
+            // 昨日的「明日计划」banner —— 比概览条更显眼（design D2）
+            s.tomorrowPlanBanner?.let { text ->
+                TomorrowPlanBanner(text = text)
+            }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize(),
@@ -438,3 +442,50 @@ private fun RestorePromptBar(
         }
     }
 }
+/**
+ * 昨日的「明日计划」横幅（spec daily-review-banner）。
+ * 必须在概览条之上出现（design D2），让用户一进 app 就看到昨天为自己今天安排的事。
+ */
+@Composable
+private fun TomorrowPlanBanner(text: String) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "📌",  // 📌
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "今日计划",   // 今日计划
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "（从昨日日复盘里读取）",  // （从昨日日复盘里读取）
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f),
+                )
+            }
+        }
+    }
+}
+
+

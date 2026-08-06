@@ -20,13 +20,11 @@ import java.time.LocalDate
 
 data class DailyReviewUiState(
     val date: Int = 0,
-    /** 盘前预案 */
-    val preplan: String = "",
     /** 今日大盘感受 */
     val marketNote: String = "",
     /** 复盘总结 */
     val reviewSummary: String = "",
-    /** 明日计划 */
+    /** 明日计划 —— 唯一有跨日价值的字段，昨天写的会在今天首页 banner 展示 */
     val tomorrowPlan: String = "",
     val images: List<DisplayImage> = emptyList(),
     val loaded: Boolean = false,
@@ -54,17 +52,7 @@ class DailyReviewViewModel(
     private var saveJob: Job? = null
 
     init {
-        viewModelScope.launch {
-            val existing = repository.getByDate(date)
-            _uiState.value = _uiState.value.copy(
-                date = date,
-                preplan = existing?.preplan.orEmpty(),
-                marketNote = existing?.marketNote.orEmpty(),
-                reviewSummary = existing?.reviewSummary.orEmpty(),
-                tomorrowPlan = existing?.tomorrowPlan.orEmpty(),
-                loaded = true,
-            )
-        }
+        loadExisting()
         // 日复盘的 ownerId 就是日期本身，不像交易那样要等 id，可以直接观察
         imageRepository.observe(ImageOwnerType.DAILY, date.toLong())
             .onEach { list ->
@@ -79,6 +67,30 @@ class DailyReviewViewModel(
                 )
             }
             .launchIn(viewModelScope)
+    }
+
+    private fun loadExisting() {
+        viewModelScope.launch {
+            val existing = repository.getByDate(date)
+            _uiState.value = _uiState.value.copy(
+                date = date,
+                marketNote = existing?.marketNote.orEmpty(),
+                reviewSummary = existing?.reviewSummary.orEmpty(),
+                tomorrowPlan = existing?.tomorrowPlan.orEmpty(),
+                loaded = true,
+            )
+        }
+    }
+
+    /**
+     * 用户主动为任意日期创建日复盘（含无交易 / 未来日期）。
+     * design D6：选日期时**立即** ensureExists 创建空壳，避免下次访问丢。
+     */
+    fun onCreateForDate(targetDate: Int) {
+        viewModelScope.launch {
+            repository.ensureExists(targetDate)
+            loadExisting()
+        }
     }
 
     fun onPickImages(uris: List<Uri>) {
@@ -98,7 +110,6 @@ class DailyReviewViewModel(
         item.imageId?.let { id -> viewModelScope.launch { imageRepository.delete(id) } }
     }
 
-    fun onPreplanChange(v: String) = update { it.copy(preplan = v) }
     fun onMarketNoteChange(v: String) = update { it.copy(marketNote = v) }
     fun onReviewSummaryChange(v: String) = update { it.copy(reviewSummary = v) }
     fun onTomorrowPlanChange(v: String) = update { it.copy(tomorrowPlan = v) }
@@ -128,7 +139,6 @@ class DailyReviewViewModel(
         repository.save(
             DailyReview(
                 date = s.date,
-                preplan = s.preplan.trimOrNull(),
                 marketNote = s.marketNote.trimOrNull(),
                 reviewSummary = s.reviewSummary.trimOrNull(),
                 tomorrowPlan = s.tomorrowPlan.trimOrNull(),

@@ -414,3 +414,4 @@ adb shell pm clear com.example.fupan
 | 2026-08-01 | 初版（基于 SimpleNote SOP 改写：包名/路径换 fupan、补预置 stocks.db 流程、补零权限声明验证、补真机端到端验收清单、补排错速查） | Claude |
 | 2026-08-01 | 补「数据保留说明」段（v0.2.0+ 自动备份到外部存储，schema 升级兼容性、卸载风险说明） | Claude |
 | 2026-08-04 | 补「CI（GitHub Actions）」段（push main / tag `v*.*.*` 触发构建 + 7 天 artifact；tag 出 GitHub Release） | Claude |
+| 2026-08-07 | **v0.4.0 重要升级警告**：日复盘「预案」字段被删除，**v0.3.0 → v0.4.0 升级 = 数据全丢**（destructive migration；外部 v2 备份在 v3 上 identityHash 不匹配被拒；用户决定放弃复杂的数据迁移）。升 v0.4.0 前**必须**在 v0.3.0 上自行截图/导出复盘内容 | Claude |

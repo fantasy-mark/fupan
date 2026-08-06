@@ -44,6 +44,8 @@ data class HomeUiState(
     val isEmpty: Boolean = false,
     val restorePrompt: BackupSnapshot? = null,
     val restoreInProgress: Boolean = false,
+    /** 昨天日复盘里的「明日计划」—— 跨日工作流的核心（spec daily-review-banner）。 */
+    val tomorrowPlanBanner: String? = null,
 )
 
 class HomeViewModel(
@@ -98,12 +100,18 @@ class HomeViewModel(
             )
         }
 
+        // design D3/D4：昨天按 epochDay - 1 算（无时区陷阱），banner 内容从
+        // 已经在订阅的 reviews 派生（零额外查询）。
+        val today: Int = java.time.LocalDate.now().toEpochDay().toInt()
+        val banner: String? = computeTomorrowPlanBanner(reviews, today)
+
         val base = HomeUiState(
             openTrades = open,
             openCount = open.size,
             realizedPnl = closed.sumOf { it.pnl ?: 0.0 },
             timeline = timeline,
             isEmpty = all.isEmpty() && timeline.isEmpty(),
+            tomorrowPlanBanner = banner,
         )
 
         // 恢复提示只在「内部空、外部有」时弹；恢复进行中压住提示。
@@ -215,4 +223,20 @@ class HomeViewModel(
                 }
         }
     }
+}
+
+/**
+ * 横幅内容计算（spec daily-review-banner）—— 抽成纯函数便于单测。
+ * 昨天 = todayEpochDay - 1；reviews 找不到、或昨日无记录、或明日计划为空/null
+ * 都视为无 banner（返回 null）。
+ */
+internal fun computeTomorrowPlanBanner(
+    reviews: List<com.example.fupan.data.DailyReview>,
+    todayEpochDay: Int,
+): String? {
+    val yesterday = todayEpochDay - 1
+    return reviews.firstOrNull { it.date == yesterday }
+        ?.tomorrowPlan
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
 }

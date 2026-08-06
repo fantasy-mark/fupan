@@ -18,13 +18,24 @@ import androidx.room.RoomDatabase
  *
  * 版本变更记录：
  *   v1 初始
- *   v2 daily_review 表重命名字段（mood/discipline → preplan/review_summary），
- *      预发布阶段，采用 destructive migration（fallbackToDestructiveMigration）。
- *      一旦发布，再补正式的 Migration 对象。
+ *   v2 daily_review 表重命名字段（mood/discipline → preplan/review_summary）
+ *   v3 daily_review 表**删 preplan 列**（**DESTRUCTIVE**）：
+ *      升级路径：v0.3.0 → v0.4.0，daily_review.market_note / review_summary /
+ *                tomorrow_plan / image / trade 全部**保留**，preplan 字段**直接 DROP**。
+ *                整张表 drop + 以 v3 schema 重建（fallbackToDestructiveMigration），
+ *                实际上**没有数据保留**。
+ *
+ *      用户决策（restructure-daily-review）：放弃复杂的非破坏性 migration。
+ *      v0.3.0 的自动备份（spec data-backup）也帮不上：v2 备份的 identityHash
+ *      与 v3 不匹配，**v3 拒绝恢复 v2 备份**（IncompatibleBackupException）。
+ *      实际升级路径 = 卸载 + 重装 = **数据全丢**。
+ *
+ *      如要保留 v0.3.0 的日复盘文本，发布 v0.4.0 之前**必须**在 v0.3.0 上加
+ *      「导出日复盘」功能（task list 外、本变更外）。
  */
 @Database(
     entities = [Trade::class, DailyReview::class, Image::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -38,8 +49,9 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
-                // v1→v2 临时手段，预发布（versionCode=1）期间无用户数据可丢
-                // TODO: 正式发布前移除，写成 Migration(1, 2) 对象保留 v1 数据
+                // v0.3.0 → v0.4.0 走 fallback destructive：daily_review 表 drop + 重建。
+                // 一切用户数据丢失（preplan 字段、其他字段也是）。
+                // 用户接受这个 trade-off（restructure-daily-review proposal）。
                 .fallbackToDestructiveMigration()
                 .build()
     }
